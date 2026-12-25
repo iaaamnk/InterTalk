@@ -24,7 +24,7 @@ A full-stack internship application tracker built with MongoDB, Express, React a
 | Backend | Node.js, Express 4 |
 | Database | MongoDB, Mongoose |
 | Authentication | bcryptjs, JSON Web Tokens |
-| Quality | Node test runner, Supertest dependency for API-level test expansion |
+| Quality | Node test runner, Supertest HTTP/MongoDB integration tests |
 
 ## Architecture
 
@@ -35,7 +35,8 @@ Browser (React + Vite :5173)
         v
 Express API (:5000)
   /api/auth          register, login, current user
-  /api/applications  protected CRUD, search, status filter
+  /api/applications  thin routes -> applicationService (CRUD, search, filter, status rule)
+  /api/assistant     thin routes -> assistantService (Gemini follow-up drafts)
         |
         | Mongoose
         v
@@ -154,7 +155,11 @@ npm test
 npm run build
 ```
 
-The included Node test suite checks the allowed status set and final-status rule. Before a real submission, also run the app against a test MongoDB database and manually verify registration, login, CRUD, invalid inputs, status transitions and cross-account isolation.
+The test suite includes:
+- Unit tests (`server/tests/status-rules.test.js`, `server/tests/assistant.test.js`) covering status constants, final-status rules, input validation, and Gemini prompt grounding.
+- Real HTTP + MongoDB integration tests (`server/tests/api.integration.test.js`) using Supertest against an isolated `frigga_cloud_tracker_test` database (dropped on teardown), covering auth, validation, non-string inputs, owner spoofing, filtering/search, regex escaping, malformed IDs, final-status enforcement, cross-account isolation, and assistant error paths with mocked Gemini responses.
+
+Requires MongoDB running locally (or set `TEST_MONGODB_URI` to a dedicated test database). Before a live submission with Gemini enabled, also run one real request with your own `GEMINI_API_KEY` in `server/.env`.
 
 ## Screenshots
 

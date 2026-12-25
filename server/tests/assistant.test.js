@@ -5,7 +5,7 @@ import {
   ASSISTANT_TONES,
   buildAssistantPrompt,
   validateAssistantInput
-} from '../src/utils/assistantPrompt.js';
+} from '../src/services/assistantService.js';
 
 test('assistant validates task, tone, applicationId, and context length', () => {
   const valid = validateAssistantInput({

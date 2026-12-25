@@ -9,9 +9,9 @@ const TASKS = [
   { id: 'interview-prep', label: 'Interview prep' },
   { id: 'next-steps', label: 'Next steps' }
 ];
-
 const TONES = ['Professional', 'Warm', 'Concise'];
 
+// Modal UI for the Gemini Follow-up Assistant scoped to one application.
 export default function AssistantModal({ application, onClose }) {
   const [task, setTask] = useState(() => (application.status === 'Interview' ? 'interview-prep' : 'follow-up-email'));
   const [tone, setTone] = useState('Professional');
@@ -24,40 +24,23 @@ export default function AssistantModal({ application, onClose }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
+  // Check whether the server has GEMINI_API_KEY set before enabling generation.
   useEffect(() => {
     let active = true;
-    setStatusLoading(true);
     api.get('/assistant/status')
-      .then(({ data }) => {
-        if (!active) return;
-        setConfigured(Boolean(data.configured));
-        setModel(data.model || '');
-      })
-      .catch(() => {
-        if (!active) return;
-        setConfigured(false);
-        setError('Could not check assistant status. Make sure the API server is running.');
-      })
-      .finally(() => {
-        if (active) setStatusLoading(false);
-      });
+      .then(({ data }) => { if (active) { setConfigured(Boolean(data.configured)); setModel(data.model || ''); } })
+      .catch(() => { if (active) { setConfigured(false); setError('Could not check assistant status. Make sure the API server is running.'); } })
+      .finally(() => { if (active) setStatusLoading(false); });
     return () => { active = false; };
   }, []);
 
+  // Request a generated draft from the protected backend assistant route.
   async function generate(e) {
-    if (e) e.preventDefault();
-    setGenerating(true);
-    setError('');
-    setCopied(false);
+    e.preventDefault();
+    setGenerating(true); setError(''); setCopied(false);
     try {
-      const { data } = await api.post('/assistant/follow-up', {
-        applicationId: application._id,
-        task,
-        tone,
-        extraContext
-      });
+      const { data } = await api.post('/assistant/follow-up', { applicationId: application._id, task, tone, extraContext });
       setSuggestion(data.suggestion);
-      if (data.model) setModel(data.model);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not generate a suggestion.');
     } finally {
@@ -82,10 +65,7 @@ export default function AssistantModal({ application, onClose }) {
           <div>
             <p className="eyebrow assistant-eyebrow"><Sparkles size={12} /> GEMINI FOLLOW-UP ASSISTANT</p>
             <h2>{application.company}</h2>
-            <div className="assistant-subtitle">
-              <span>{application.role}</span>
-              <StatusBadge status={application.status} />
-            </div>
+            <div className="assistant-subtitle"><span>{application.role}</span><StatusBadge status={application.status} /></div>
           </div>
           <button className="icon-button" onClick={onClose} aria-label="Close"><X size={19} /></button>
         </div>
@@ -105,12 +85,7 @@ export default function AssistantModal({ application, onClose }) {
             <span className="field-label">What do you need?</span>
             <div className="assistant-tasks">
               {TASKS.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`task-chip ${task === item.id ? 'active' : ''}`}
-                  onClick={() => setTask(item.id)}
-                >
+                <button key={item.id} type="button" className={`task-chip ${task === item.id ? 'active' : ''}`} onClick={() => setTask(item.id)}>
                   {item.label}
                 </button>
               ))}
@@ -118,27 +93,14 @@ export default function AssistantModal({ application, onClose }) {
           </div>
 
           <div className="form-grid">
-            <label>
-              Tone
-              <select value={tone} onChange={e => setTone(e.target.value)}>
-                {TONES.map(t => <option key={t}>{t}</option>)}
-              </select>
+            <label>Tone
+              <select value={tone} onChange={e => setTone(e.target.value)}>{TONES.map(t => <option key={t}>{t}</option>)}</select>
             </label>
-            <label>
-              Model
-              <input value={model || 'gemini-2.5-flash'} readOnly />
-            </label>
+            <label>Model<input value={model || 'gemini-2.5-flash'} readOnly /></label>
           </div>
 
-          <label>
-            Extra context <span className="optional">(optional)</span>
-            <textarea
-              value={extraContext}
-              onChange={e => setExtraContext(e.target.value)}
-              rows="2"
-              maxLength="500"
-              placeholder="e.g. Spoke with the hiring manager last Tuesday about the backend team"
-            />
+          <label>Extra context <span className="optional">(optional)</span>
+            <textarea value={extraContext} onChange={e => setExtraContext(e.target.value)} rows="2" maxLength="500" placeholder="e.g. Spoke with the hiring manager last Tuesday about the backend team" />
           </label>
 
           {error && <p className="form-error">{error}</p>}
