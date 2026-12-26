@@ -4,8 +4,11 @@ import { httpError } from '../middleware/errors.js';
 export const FINAL_STATUSES = ['Offer', 'Rejected'];
 const ALLOWED_UPDATE_FIELDS = ['company', 'role', 'status', 'appliedDate', 'jobUrl', 'notes'];
 
-// Validate create (partial = false) and update (partial = true) payloads safely against non-string inputs.
-export function validateApplicationFields(body = {}, partial = false) {
+// Validate create (partial = false) and update (partial = true) payloads safely against null, non-object, and non-string inputs.
+export function validateApplicationFields(body, partial = false) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return ['Request body must be a JSON object.'];
+  }
   const errors = [];
 
   for (const [key, label] of [['company', 'Company'], ['role', 'Role']]) {

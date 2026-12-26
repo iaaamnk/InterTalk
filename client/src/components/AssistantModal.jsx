@@ -96,7 +96,7 @@ export default function AssistantModal({ application, onClose }) {
             <label>Tone
               <select value={tone} onChange={e => setTone(e.target.value)}>{TONES.map(t => <option key={t}>{t}</option>)}</select>
             </label>
-            <label>Model<input value={model || 'gemini-2.5-flash'} readOnly /></label>
+            <label>Model<input value={model || 'gemini-3.5-flash-lite'} readOnly /></label>
           </div>
 
           <label>Extra context <span className="optional">(optional)</span>

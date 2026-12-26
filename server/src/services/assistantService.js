@@ -5,7 +5,7 @@ import { getApplicationById } from './applicationService.js';
 export const ASSISTANT_TASKS = ['follow-up-email', 'thank-you-email', 'interview-prep', 'next-steps'];
 export const ASSISTANT_TONES = ['Professional', 'Warm', 'Concise'];
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const TASK_INSTRUCTIONS = {
   'follow-up-email': 'Write a ready-to-send follow-up email checking on the status of the internship application. Include a clear "Subject:" line at the top.',
   'thank-you-email': 'Write a thoughtful post-interview thank-you email referencing the role and any provided notes/context. Include a clear "Subject:" line at the top.',

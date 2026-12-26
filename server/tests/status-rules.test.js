@@ -30,4 +30,9 @@ test('validateApplicationFields rejects missing, non-string, and malformed input
   assert.equal(errors.length, 6);
   // Partial update omits unchanged required fields.
   assert.deepEqual(validateApplicationFields({ notes: 'Followed up' }, true), []);
+  // Null, arrays, and primitives must fail cleanly instead of throwing.
+  for (const badBody of [null, undefined, [], 'text', 123]) {
+    assert.deepEqual(validateApplicationFields(badBody), ['Request body must be a JSON object.']);
+    assert.deepEqual(validateApplicationFields(badBody, true), ['Request body must be a JSON object.']);
+  }
 });

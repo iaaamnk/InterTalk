@@ -18,4 +18,7 @@
 - The edit route validates status changes on the server, not only in the UI.
 
 ## Code0 activity log
-Write down your actual prompt, the files changed, what you inspected and how you verified the result. This project README intentionally does not fabricate a Code0 usage history.
+Recorded in `README.md` under **Code0 / AI coding agent usage log**:
+1. `review server/src/services/applicationService.js for edge cases` — caught `null`/non-object request body bug; fixed with an explicit object guard returning `400` and verified `11/11` tests pass.
+2. `generate an extra test case in server/tests/api.integration.test.js` — Code0 detected the null-body regression tests were already present in the working tree (edit not applied); confirmed existing coverage passes.
+3. `inspect client/src/pages/Dashboard.jsx for UX/error handling` — surfaced three UX items (search/filter race condition, stale results on load error, profile chip chevron logging out immediately). Fixed all three: `AbortController` cancels stale search/filter requests, failed loads clear stale rows/counts and show a `Retry` button, and the profile chip uses a clear sign-out icon (`title`/`aria-label`).

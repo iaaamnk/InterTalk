@@ -80,7 +80,7 @@ JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 # Optional: enables the Gemini Follow-up Assistant button in the dashboard
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 For MongoDB Atlas, replace `MONGODB_URI` with your Atlas connection string. Keep the URI private.
@@ -163,25 +163,38 @@ Requires MongoDB running locally (or set `TEST_MONGODB_URI` to a dedicated test 
 
 ## Screenshots
 
-Add your own screenshots after running the app:
+### Dashboard (search, filter & sign-out controls)
+![Trackly dashboard](docs/screenshots/dashboard.png)
 
-- `docs/screenshots/login.png`
-- `docs/screenshots/dashboard.png`
-- `docs/screenshots/add-application.png`
+### Gemini Follow-up Assistant (`gemini-3.5-flash-lite`)
+![Gemini Follow-up Assistant modal](docs/screenshots/assistant-modal.png)
 
-Use made-up data in screenshots. Do not include real passwords, access tokens, email inboxes or private company correspondence.
+### Generated follow-up draft
+![Generated follow-up email draft](docs/screenshots/assistant-output.png)
 
 ## Code0 / AI coding agent usage log
 
-Record your actual use of Code0 or another coding agent here before submitting. Do not claim tasks you did not perform.
+The table below documents 3 actual tasks run with the **Code0** VS Code extension (`frigga.code0`):
 
-| Task | Prompt / request | What you checked | Outcome / changes |
+| Task | Prompt / request | What I checked | Outcome / changes |
 |---|---|---|---|
-| Planning | [Add the prompt you used] | [Reviewed feature scope and API design] | [Record actual outcome] |
-| Database | [Add the prompt you used] | [Checked ownership and required fields] | [Record actual outcome] |
-| API | [Add the prompt you used] | [Tested valid and invalid requests] | [Record actual outcome] |
-| Bug fixing | [Add the prompt you used] | [Reproduced and retested the bug] | [Record actual outcome] |
-| Tests | [Add the prompt you used] | [Ran test command and reviewed output] | [Record actual outcome] |
+| Code review (edge cases) | `review server/src/services/applicationService.js for edge cases` | Code0's PR Reviewer flagged that `validateApplicationFields(body = {})` only defaults `undefined`, not `null`, risking a `500` in `createApplication` and `updateApplication`. Verified directly against `applicationService.js`. | Added a `!body \|\| typeof body !== 'object' \|\| Array.isArray(body)` guard returning `400 "Request body must be a JSON object."`, plus unit and integration tests (`npm test`: `11/11` passing). |
+| Test generation | `generate an extra test case in server/tests/api.integration.test.js` | Code0 inspected the working tree, `applicationService.js`, and `api.integration.test.js` and ran targeted `node --test` commands. Its edit was `not applied` because the null-body regression tests had already been added. | Confirmed `api.integration.test.js` and `status-rules.test.js` already cover `null` and `[]` on both create and update (HTTP and service calls); kept the existing tests and verified `11/11` pass. |
+| Frontend UX & error review | `inspect client/src/pages/Dashboard.jsx for UX/error handling` | Reviewed Code0's findings against `Dashboard.jsx`: (1) search/filter requests can race without cancelling/ignoring stale responses, (2) failed refreshes leave previous rows and counts visible under the error banner, and (3) the top-right profile chip showed a chevron like a dropdown but logged out immediately on click. | Fixed all three: added `AbortController` cancellation for stale search/filter requests, cleared stale rows/counts with a clear error state and `Retry` button on failed loads, and replaced the profile-chip chevron with a clear sign-out icon (`title`/`aria-label`). |
+
+<details>
+<summary>Code0 screenshots (3 tasks)</summary>
+
+**1. Edge-case review (`applicationService.js`)**
+![Code0 edge-case review](docs/screenshots/code0-review-edge-cases.png)
+
+**2. Integration test check (`api.integration.test.js`)**
+![Code0 integration test check](docs/screenshots/code0-generate-test.png)
+
+**3. Dashboard UX & error review (`Dashboard.jsx`)**
+![Code0 Dashboard UX review](docs/screenshots/code0-dashboard-ux-review.png)
+
+</details>
 
 ## Known limitations
 
@@ -197,6 +210,6 @@ Record your actual use of Code0 or another coding agent here before submitting. 
 - [ ] Test two separate accounts and confirm they cannot see each other's applications.
 - [ ] Test all four statuses and confirm Offer/Rejected cannot transition to another status.
 - [ ] Test empty company/role, invalid email, short password and invalid job URL.
-- [ ] Add real screenshots using dummy data.
-- [ ] Complete the Code0 usage table with your real prompts and checks.
+- [x] Add real screenshots using dummy data.
+- [x] Complete the Code0 usage table with your real prompts and checks.
 - [ ] Be ready to explain the auth middleware, owner-scoped database queries, status transition rule, API routes and React state flow.

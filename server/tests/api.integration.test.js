@@ -6,6 +6,7 @@ import { createApp } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
 import User from '../src/models/User.js';
 import Application from '../src/models/Application.js';
+import { createApplication, updateApplication } from '../src/services/applicationService.js';
 
 const TEST_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/frigga_cloud_tracker_test';
 const originalEnv = {
@@ -95,6 +96,13 @@ test('applications CRUD, validation, filtering, search, malformed IDs, and statu
   const invalid = await as('post', '/api/applications', token).send({ company: '', role: 'SWE Intern', jobUrl: 'ftp://bad.test', status: 'Pending' });
   assert.equal(invalid.status, 400);
 
+  // Reject null/non-object payloads cleanly with 400 on both create and update operations.
+  for (const badBody of [null, []]) {
+    await assert.rejects(() => createApplication(user.id, badBody), { status: 400, message: 'Request body must be a JSON object.' });
+  }
+  assert.equal((await as('post', '/api/applications', token).send([])).status, 400);
+  assert.equal((await as('post', '/api/applications', token).set('Content-Type', 'application/json').send('null')).status, 400);
+
   // Attempt to spoof ownership via req.body.user; server must ignore it.
   const first = await createRecord(token, { user: other.user.id, company: 'Northstar C++ Labs', role: 'Backend Intern', status: 'Applied', notes: 'Applied online' });
   assert.equal(first.user, user.id);
@@ -129,6 +137,12 @@ test('applications CRUD, validation, filtering, search, malformed IDs, and statu
   assert.equal(editOffer.body.application.notes, 'Signed offer letter');
   assert.equal(editOffer.body.application.user, user.id);
 
+  for (const badBody of [null, []]) {
+    await assert.rejects(() => updateApplication(user.id, second._id, badBody), { status: 400, message: 'Request body must be a JSON object.' });
+  }
+  assert.equal((await as('patch', `/api/applications/${second._id}`, token).send([])).status, 400);
+  assert.equal((await as('patch', `/api/applications/${second._id}`, token).set('Content-Type', 'application/json').send('null')).status, 400);
+
   assert.equal((await as('delete', `/api/applications/${first._id}`, token)).status, 200);
   assert.equal((await as('get', `/api/applications/${first._id}`, token)).status, 404);
 });
@@ -160,7 +174,7 @@ test('assistant status and follow-up handle missing key, bad input, success, and
   assert.equal((await as('post', '/api/assistant/follow-up', token).send({ applicationId: appId })).status, 503);
 
   process.env.GEMINI_API_KEY = 'fake-test-key';
-  process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+  process.env.GEMINI_MODEL = 'gemini-3.5-flash-lite';
   assert.equal((await as('get', '/api/assistant/status', token)).body.configured, true);
 
   // Change #4: object applicationId in request body must be rejected with 400.
@@ -177,8 +191,8 @@ test('assistant status and follow-up handle missing key, bad input, success, and
   const ok = await as('post', '/api/assistant/follow-up', token).send({ applicationId: appId, task: 'thank-you-email', tone: 'Warm', extraContext: 'Discussed Docker' });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.suggestion, 'Subject: Thank you\n\nThanks for meeting!');
-  assert.equal(ok.body.model, 'gemini-2.5-flash');
-  assert.match(seen.url, /gemini-2\.5-flash:generateContent$/);
+  assert.equal(ok.body.model, 'gemini-3.5-flash-lite');
+  assert.match(seen.url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(seen.key, 'fake-test-key');
   assert.match(seen.text, /Northstar Labs/);
   assert.match(seen.text, /Discussed Docker/);
